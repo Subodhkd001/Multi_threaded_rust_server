@@ -18,22 +18,24 @@ fn handle_connection(mut stream: TcpStream) {
 
     stream.read(&mut buffer).unwrap();
 
-    let contents = fs::read_to_string("index.html").unwrap();
+    let get = b"GET / HTTP/1.1\r\n";
+
+    let (status_line, filename) = if buffer.starts_with(get) {
+        ("HTTP/1.1 200 OK", "index.html")
+    } else {
+        ("HTTP/1.1 404 NOT found", "404.html")
+    };
+
+    let contents = fs::read_to_string(filename).unwrap();
 
     let response: String = format!(
-        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{}",
+        "{}\r\nContent-Length: {}\r\n\r\n{}",
+        status_line,
         contents.len(),
         contents
     );
 
-    // sending response through stream
     stream.write(response.as_bytes()).unwrap();
-    // flush stream
-    stream.flush().unwrap();
 
-    // HTTP-Version Status-Code Reason-Phrase CRLF
-    // headers CRLF
-    // message-body
-    //
-    // ex: HTTP/1.1 200 OK\r\n\r\n
+    stream.flush().unwrap();
 }
